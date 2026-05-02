@@ -25,3 +25,8 @@ filtered-openapi.yaml
 uv.lock
 .comfy_environment
 /previews/
+.worktrees/
+.claude/
+SageAttention/
+pyproject.toml.old
+x_models/
