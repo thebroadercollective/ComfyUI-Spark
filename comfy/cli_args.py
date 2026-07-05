@@ -289,6 +289,9 @@ parser.add_argument("--disable-pinned-memory", action="store_true", help="Disabl
 parser.add_argument("--mmap-torch-files", action="store_true", help="Use mmap when loading ckpt/pt files.")
 parser.add_argument("--disable-mmap", action="store_true", help="Don't use mmap when loading safetensors.")
 parser.add_argument("--unified-memory", action="store_true", help="Enable unified memory optimizations for systems where CPU and GPU share memory (e.g., NVIDIA DGX Spark).")
+parser.add_argument("--spark-defaults", type=str, choices=["auto", "on", "off"], default="auto",
+    help="Control DGX Spark (GB10) auto-defaults. auto (default) = enable when GB10 is "
+         "detected; on = force enable; off = disable all Spark auto-defaults.")
 
 parser.add_argument("--dont-print-server", action="store_true", help="Don't print server output.")
 parser.add_argument("--disable-product-tips", action="store_true", help="Hide console tips about new products from Comfy-Org. Same as setting the env var COMFYUI_DISABLE_PRODUCT_TIPS=1.")
