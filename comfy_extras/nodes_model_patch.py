@@ -244,6 +244,24 @@ def dit_patch_operations(sd):
     return dtype, comfy.ops.pick_operations(dtype, manual_cast_dtype, load_device=load_device)
 
 
+def normalize_model_patch_state_dict(model, sd, assign, quantized):
+    """SPARK: pre-cast mixed-dtype MODEL_PATCH tensors before load_state_dict(assign=True).
+
+    Most branches of ModelPatchLoader hardcode comfy.ops.manual_cast (runtime cast,
+    crash-safe). The dit_patch_operations() ones (MiniMax H3 Fun, Qwen Image 2.1 Fun)
+    resolve ops via pick_operations(), which on GB10 returns disable_weight_init for a natively
+    supported bf16 checkpoint -- no runtime cast -- so a mixed-dtype checkpoint would
+    raise the Krea-2-turbo-class dtype RuntimeError. `quantized` skips checkpoints
+    whose packed weights / dequant scales must reach mixed_precision_ops untouched;
+    the unified-memory and aimdo gates live inside the helper.
+    """
+    if not assign or quantized:
+        return 0
+    return comfy.model_management.normalize_assign_state_dict_dtypes(
+        model, sd, log_tag="MODEL_PATCH_DTYPE_NORMALIZE"
+    )
+
+
 class ModelPatchLoader:
     @classmethod
     def INPUT_TYPES(s):
@@ -259,6 +277,8 @@ class ModelPatchLoader:
         model_patch_path = folder_paths.get_full_path_or_raise("model_patches", name)
         sd, metadata = comfy.utils.load_torch_file(model_patch_path, safe_load=True, return_metadata=True)
         dtype = comfy.utils.weight_dtype(sd)
+        # SPARK: same test dit_patch_operations() uses to pick quantized ops; see normalize_model_patch_state_dict
+        quantized = any(k.endswith(".comfy_quant") for k in sd)
 
         if 'lllite_conditioning1.conv1.weight' in sd:
             model = comfy.ldm.anima.lllite.AnimaLLLite(sd, metadata, device=comfy.model_management.unet_offload_device(), dtype=dtype, operations=comfy.ops.manual_cast)
@@ -399,7 +419,9 @@ class ModelPatchLoader:
                 model.denoise_encoder_sd = denoise_encoder_sd
 
         model_patcher = comfy.model_patcher.CoreModelPatcher(model, load_device=comfy.model_management.get_torch_device(), offload_device=comfy.model_management.unet_offload_device(), fast_disk=comfy.storage.state_dict_fast_disk(sd))
-        model.load_state_dict(sd, assign=model_patcher.should_assign_weights())
+        assign = model_patcher.should_assign_weights()
+        normalize_model_patch_state_dict(model, sd, assign=assign, quantized=quantized)
+        model.load_state_dict(sd, assign=assign)
         return (model_patcher,)
 
 
