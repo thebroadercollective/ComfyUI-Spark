@@ -113,6 +113,7 @@ class YuE2TEModel(torch.nn.Module):
         if quant is not None and "custom_operations" not in model_options:
             operations = comfy.ops.mixed_precision_ops(quant, dtype)
         self.model = Llama2_(self.config, device=device, dtype=dtype, ops=operations)
+        self.operations = operations  # SPARK: read by load_sd's dtype-normalization identity gate
         self.model.prefetch_dynamic_vbars = True
         self.model.graph_dynamic_vbar_blocks = True
         self.dtypes = {dtype}
@@ -130,7 +131,12 @@ class YuE2TEModel(torch.nn.Module):
         pass
 
     def load_sd(self, state_dict):
-        return self.load_state_dict(state_dict, strict=False, assign=getattr(self, "can_assign_sd", False))
+        assign = getattr(self, "can_assign_sd", False)
+        # SPARK: assign=True (unified memory) preserves checkpoint dtypes; normalize
+        # to the constructed dtype. Identity check on purpose — see sd1_clip.py.
+        if assign and getattr(self, "operations", None) is comfy.ops.manual_cast:
+            comfy.model_management.normalize_assign_state_dict_dtypes(self, state_dict, log_tag="TE_DTYPE_NORMALIZE")
+        return self.load_state_dict(state_dict, strict=False, assign=assign)
 
     def memory_estimation_function(self, tokens, device=None):
         if not tokens:  # Loading for export without a prompt.
