@@ -94,7 +94,7 @@ class ComfyAttention(ConfigurableModule):
         self.method = None
         metadata = state_dict.pop(prefix + "config", None)
         if metadata is not None:
-            self.config = json.loads(metadata.numpy().tobytes())
+            self.config = json.loads(metadata.cpu().numpy().tobytes())  # SPARK: .cpu() — metadata tensors load to CUDA on unified memory
             configs = self.config if isinstance(self.config, list) else [self.config]
             for config in configs:
                 method = config.get("attention")

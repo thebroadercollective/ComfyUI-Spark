@@ -69,7 +69,7 @@ class YuE2Tokenizer:
     def __init__(self, embedding_directory=None, tokenizer_data={}):
         data = tokenizer_data["yue2_tokenizer_json"]
         if torch.is_tensor(data):
-            data = data.numpy().tobytes()
+            data = data.cpu().numpy().tobytes()  # SPARK: .cpu() — TE state dict loads to CUDA on unified memory
         self.tokenizer_json = data.encode("utf-8") if isinstance(data, str) else data
         self.tokenizer = tokenizer_from_json(data)
 
