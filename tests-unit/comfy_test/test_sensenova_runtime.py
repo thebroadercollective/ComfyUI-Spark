@@ -332,10 +332,11 @@ def test_sensenova_checkpoint_and_clip_round_trip(small_sensenova, monkeypatch, 
     assert set(clip.get_sd()) == set(text_sd)
     assert not {p.data_ptr() for p in model.model.parameters()} & {p.data_ptr() for p in clip.cond_stage_model.parameters()}
     saved = model.model.state_dict_for_saving(model.model.diffusion_model.state_dict(), clip.get_sd(), vae.get_sd())
-    torch.testing.assert_close(saved["vae.pixel_space_vae"], torch.tensor(1.0))
+    # SPARK: .cpu() -- load_torch_file() returns CUDA tensors on unified memory.
+    torch.testing.assert_close(saved["vae.pixel_space_vae"].cpu(), torch.tensor(1.0))
     for prefix, weights in (("model.diffusion_model.", image_sd), ("text_encoders.", text_sd)):
         for key, value in weights.items():
-            torch.testing.assert_close(saved[prefix + key], value, rtol=0, atol=0)
+            torch.testing.assert_close(saved[prefix + key].cpu(), value, rtol=0, atol=0)
     reloaded_model, reloaded_clip, reloaded_vae, _ = comfy.sd.load_state_dict_guess_config(
         saved, model_options=options, te_model_options=options, disable_dynamic=True,
     )
