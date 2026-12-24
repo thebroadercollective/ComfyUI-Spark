@@ -564,8 +564,10 @@ def all_outputs_dynamic(outputs):
 def _outputs_contain_model_patcher(outputs):
     if outputs is None:
         return False
+    if isinstance(outputs, Mapping):
+        outputs = outputs.values()
     for output in outputs:
-        if isinstance(output, (list, tuple)):
+        if isinstance(output, (list, tuple, Mapping)):
             if _outputs_contain_model_patcher(output):
                 return True
         elif is_model_patcher_output(output):

@@ -135,3 +135,15 @@ def test_ram_release_protects_models_of_every_in_flight_prompt(monkeypatch, mode
     cache.ended.add("older")
     cache.ram_release(target=10 ** 9, free_active=True)
     assert "older_model" not in cache.cache, "evictable once its prompt has ended"
+
+
+def test_ram_release_protects_model_nested_in_a_dict_output(monkeypatch, model_patcher_mock):
+    monkeypatch.setattr(comfy.model_management, "UNIFIED_MEMORY", True)
+    _force_unrelieved_pressure(monkeypatch)
+
+    cache = _make_cache(generation=5)
+    _add_entry(cache, "model", [[{"model": model_patcher_mock}]], generation=5, ts=200.0)
+
+    cache.ram_release(target=10 ** 9, free_active=True)
+
+    assert "model" in cache.cache
