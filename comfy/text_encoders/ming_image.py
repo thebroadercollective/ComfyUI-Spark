@@ -263,7 +263,7 @@ class MingImageEncoder(nn.Module):
 class _MingRawTokenizer:
     def __init__(self, tokenizer_json_bytes=None, **kwargs):
         if isinstance(tokenizer_json_bytes, torch.Tensor):
-            tokenizer_json_bytes = tokenizer_json_bytes.numpy().tobytes()
+            tokenizer_json_bytes = tokenizer_json_bytes.cpu().numpy().tobytes()  # SPARK: .cpu() — TE state dict loads to CUDA on unified memory
         if not isinstance(tokenizer_json_bytes, bytes):
             raise ValueError("The Ming-Image text encoder file must contain the tokenizer_json tensor.")
         self.tokenizer = tokenizer_from_json(tokenizer_json_bytes)

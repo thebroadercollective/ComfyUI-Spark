@@ -1784,7 +1784,8 @@ def mixed_precision_ops(quant_config={}, compute_dtype=torch.bfloat16, full_prec
 
             def _load_from_state_dict(self, state_dict, prefix, *args):
                 layer_conf = state_dict.get(f"{prefix}comfy_quant", None)
-                quant_format = json.loads(layer_conf.numpy().tobytes()).get("format") if layer_conf is not None else None
+                # SPARK: .cpu() — comfy_quant metadata loads to CUDA on unified memory
+                quant_format = json.loads(layer_conf.cpu().numpy().tobytes()).get("format") if layer_conf is not None else None
                 scale = state_dict.get(f"{prefix}weight_scale", None)
                 if quant_format in _GROUPED_INT8_FORMATS or (quant_format == "int8_tensorwise" and scale is not None and scale.ndim == 3):
                     # per-row scaled layouts are 2-D only: keep the bank as [E * out, in] and slice rows per expert

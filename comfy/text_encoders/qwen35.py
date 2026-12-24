@@ -1403,7 +1403,7 @@ def tokenizer(model_type="qwen35_2b"):
 def te(dtype_llama=None, llama_quantization_metadata=None, model_type="qwen35_2b", mtp=False, vocab_size=Qwen35Config.vocab_size, tokenizer_json=None, dflash_config=None):
     config = {"vocab_size": vocab_size}
     if dflash_config is not None:
-        config["dflash"] = json.loads(dflash_config.numpy().tobytes())
+        config["dflash"] = json.loads(dflash_config.cpu().numpy().tobytes())  # SPARK: .cpu() — TE state dict loads to CUDA on unified memory
     if tokenizer_json is not None:
         vocab = tokenizer_from_json(tokenizer_json).get_vocab()
         config["stop_tokens"] = [vocab["<|endoftext|>"], vocab["<|im_end|>"]]
