@@ -39,6 +39,9 @@ def _make_cache(generation=5):
     cache.timestamps = {}
     cache.children = {}
     cache.generation = generation
+    # Read by active_generation(): no in-flight prompt bound -> falls back to .generation.
+    cache.bound_generation = {}
+    cache.ended = set()
     return cache
 
 
@@ -114,3 +117,21 @@ def test_ram_release_skips_old_gen_unaffected_by_guard(monkeypatch, model_patche
     cache.ram_release(target=10 ** 9, free_active=True)
 
     assert "old_model" not in cache.cache, "stale old-gen model must stay evictable"
+
+
+def test_ram_release_protects_models_of_every_in_flight_prompt(monkeypatch, model_patcher_mock):
+    # Upstream 17fc6fe5 (--max-concurrent-workflows) lets several prompts share the cache.
+    # A model used by an older prompt that is still running is as live as the newest one's.
+    monkeypatch.setattr(comfy.model_management, "UNIFIED_MEMORY", True)
+    _force_unrelieved_pressure(monkeypatch)
+
+    cache = _make_cache(generation=5)
+    cache.bound_generation = {"older": 4, "newer": 5}
+    _add_entry(cache, "older_model", [[model_patcher_mock]], generation=4, ts=50.0)
+
+    cache.ram_release(target=10 ** 9, free_active=True)
+    assert "older_model" in cache.cache, "in-flight prompt's model must NOT be evicted"
+
+    cache.ended.add("older")
+    cache.ram_release(target=10 ** 9, free_active=True)
+    assert "older_model" not in cache.cache, "evictable once its prompt has ended"
