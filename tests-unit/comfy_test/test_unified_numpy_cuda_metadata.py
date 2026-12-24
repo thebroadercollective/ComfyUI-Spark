@@ -26,6 +26,7 @@ import comfy.text_encoders.qwen35
 from comfy.ldm.modules.attention import ComfyAttention
 from comfy.text_encoders.ming_image import _MingRawTokenizer
 from comfy.text_encoders.yue2 import YuE2Tokenizer
+from comfy_extras import nodes_mediapipe
 
 cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA device")
 
@@ -84,3 +85,20 @@ def test_expert_bank_comfy_quant_on_cuda():
     bank._load_from_state_dict(sd, "m.", {}, True, [], [], [])
     assert bank.quant_format == "int8_tensorwise"
     assert bank.weight.shape == (experts * n_out, n_in)
+
+
+@cuda
+def test_mediapipe_canonical_data_on_cuda(monkeypatch):
+    # Pre-existing site found by the v0.50.0 sync review; stop after the metadata is read.
+    class _Stop(Exception):
+        pass
+
+    def stop(*args, **kwargs):
+        raise _Stop
+
+    monkeypatch.setattr(nodes_mediapipe, "FaceLandmarker", stop)
+    parts = set(nodes_mediapipe._CONTOUR_PARTS) | {"irises", "nose"}
+    sd = {f"topology.{p}": torch.zeros((1, 2), dtype=torch.int32, device="cuda") for p in parts}
+    sd.update({k: torch.zeros(3, device="cuda") for k in nodes_mediapipe._CANONICAL_KEYS})
+    with pytest.raises(_Stop):
+        nodes_mediapipe.FaceLandmarkerModel(sd)

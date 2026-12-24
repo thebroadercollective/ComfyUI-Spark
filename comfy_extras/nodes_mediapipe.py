@@ -56,7 +56,7 @@ class FaceLandmarkerModel:
         base["all"] = base["contours"] | base["irises"] | base["nose"]
 
         self.connection_sets: dict[str, frozenset] = base
-        self.canonical_data: dict[str, np.ndarray] = {k: state_dict.pop(k).numpy() for k in _CANONICAL_KEYS}
+        self.canonical_data: dict[str, np.ndarray] = {k: state_dict.pop(k).cpu().numpy() for k in _CANONICAL_KEYS}
 
         shared = {k: v for k, v in state_dict.items() if k.startswith(("mesh.", "blendshapes."))}
 
