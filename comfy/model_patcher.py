@@ -1030,7 +1030,10 @@ class ModelPatcher:
             scratch = comfy.lora.calculate_weight(self.patches[key], scratch, key)
             rounded = comfy.float.stochastic_rounding(scratch, weight.dtype, seed=comfy.utils.string_to_seed(key))
             del scratch
-            weight.add_(rounded)
+            # inference_mode: allows the in-place update for requires_grad leaves and inference
+            # tensors alike, whatever mode the caller is in.
+            with torch.inference_mode():
+                weight.add_(rounded)
             del rounded
             return
 
@@ -1083,7 +1086,8 @@ class ModelPatcher:
         subtracting the recomputed delta in place."""
         weight, _, _ = get_key_weight(self.model, key)
         delta = self._compute_rounded_delta(key, weight, patches)
-        weight.sub_(delta)
+        with torch.inference_mode():  # see patch_weight_to_device
+            weight.sub_(delta)
 
     def _compute_invertible_unpatched(self, key, weight, patches):
         """Return a fresh tensor holding the original (pre-patch) value of a
