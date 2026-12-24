@@ -15,8 +15,8 @@ Verified against the working environment on 2026-05-30.
 - **`pyproject.toml` + `uv.lock` are the source of truth.** The env is built with
   `uv sync`. `requirements.txt` is upstream baggage and does **not** match what's
   installed — don't install from it.
-- **torch is reproducible.** `torch==2.12.0` from PyPI ships CUDA 13 baked in on
-  aarch64 (hence `2.12.0+cu130`). It is not a fragile nightly.
+- **torch is reproducible.** `torch==2.13.0` from PyPI ships CUDA 13 baked in on
+  aarch64 (hence `2.13.0+cu130`). It is not a fragile nightly.
 - **For custom-node requirements, install them under `-c constraints.txt`** so an
   unbounded dep (like Hunyuan's `transformers>=4.47.0`) can't break the fork.
 - **SageAttention is the only thing compiled from local source.** It needs the

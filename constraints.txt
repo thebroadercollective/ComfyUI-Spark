@@ -13,10 +13,10 @@
 #                         bound). Transformers >=5.x causes explosive memory growth
 #                         on HunyuanImage3 (see CLAUDE.md / dev-docs/transformers-5x-
 #                         memory-regression.md). This pin neutralizes that.
-#   torch==2.12.0         The aarch64 PyPI wheel is CUDA-13-bundled (2.12.0+cu130)
+#   torch==2.13.0         The aarch64 PyPI wheel is CUDA-13-bundled (2.13.0+cu130)
 #                         and drives the whole GB10/sm_121 GPU stack. Never let a
 #                         transitive dep upgrade it.
-#   numpy==2.4.6          Matches the resolved env; avoids ABI churn against torch.
+#   numpy==2.5.1          Matches the resolved env; avoids ABI churn against torch.
 transformers==4.57.3
-torch==2.12.0
-numpy==2.4.6
+torch==2.13.0
+numpy==2.5.1
