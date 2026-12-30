@@ -96,6 +96,16 @@ Not changed: the SenseNova `assign=` omission. Other TEs cap a checkpoint-derive
 
 **Lessons: re-run a fixed test in full-suite order, not just alone. Sweep `comfy_extras/` as well as `comfy/` for `.numpy()`.**
 
+The 2026-12-29 sync (v0.50.0, **14** upstream commits, version unchanged) replayed all 86 fork commits with **zero** conflicts. The fork's net diff before and after is identical apart from hunk offsets. Only `comfy/utils.py` and `requirements.txt` were touched by both sides. One dependency change: frontend 1.62.3 → **1.62.4**.
+
+**Impact on the fork's unified-memory changes:** none invalidated, none made unnecessary. No upstream commit touched model loading, memory management, patching, ops, attention or caching. Sweeps for new `.numpy()`, `assign=`, `load_state_dict`, and unified/integrated/mmap/pinning/aimdo code found nothing. The `comfy/utils.py` changes are image resizing only: a new `ravu` method (`42fcf290e`) and a PyTorch-native `lanczos` (`3640a9fa3`, torch 2.12+, so active here). Native lanczos no longer rounds through 8 bits, so lanczos-resized inputs can give slightly different results than before.
+
+**Verified on the GB10:** ruff clean; `--quick-test-for-ci` startup (custom nodes enabled) exits 0 with the auto-defaults, unified-memory, reserve-vram and pinned-off lines, and no probe-disagreement or aimdo warning. `tests-unit/`: 4726 tests, 78 skipped, 9 failures, exactly the known upstream ones (6 `test_seedvr2_internals.py`, 3 `test_sensenova_clip_cancellation_*`). **Real generations**, which the 2026-12-24 sync never ran: Z-Image Turbo and Krea 2 Turbo at 1024×1024, each base → LoRA → base, then back to Z-Image. All succeeded: `unified-cuda-stream` loads with no fallback, `fits_fully=True` every time, `UNET_DTYPE_NORMALIZE 174` on Krea 2, `sageattn_calls=1856 sageattn_fallbacks=0`, no swap in use afterwards. NOT run: Flux.2 Dev, Wan, Qwen Image, HunyuanImage3.
+
+**Found while testing (older than this sync, not fixed):** removing a LoRA on the in-place fast path does not restore the weights exactly; see the invertible-backup bullet in CLAUDE.md.
+
+**Environment gotcha:** an `apt upgrade` can install a new kernel without its matching `linux-modules-nvidia-580-open-<kernel>` package. After the reboot torch reports `No CUDA GPUs are available`. Check `nvidia-smi` before blaming a sync; `apt-get -s dist-upgrade` shows whether a full upgrade would install the missing module.
+
 ### CLAUDE.md — file-vs-symlink type conflict (seen 2026-07-05)
 
 Upstream (`3fe9f5fe`, #14757) ships `CLAUDE.md` as a **symlink → `AGENTS.md`** (mode `120000`) so agent tools pick up its engineering-guidelines file. The fork keeps `CLAUDE.md` as its own **regular file** (the Spark instructions). At the first replayed fork commit that writes `CLAUDE.md` (`chore(spark): personal config …`), git sees a regular file on one side and a symlink on the other, cannot 3-way-merge distinct types, and emits:
